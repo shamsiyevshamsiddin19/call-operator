@@ -65,6 +65,13 @@ og'irligi bizga kerak emas).
 
 ---
 
+M2 ning kiruvchi qo'ng'iroq oqimida Asterisk dialplan qo'ng'iroqni boshqaradi.
+FastAGI Caller ID va bir martalik UUIDni ovoz workeriga bog'laydi. AudioSocket PCMni
+uzatadi. Ovoz workeri Django servislarini shu loyiha ichidan chaqiradi.
+[Asterisk va worker sozlamalari](02-ovozli-qongiroq.md).
+
+---
+
 ## ADR-003: Ovoz bridge — Python 3.12 + asyncio + uvloop
 
 **Qaror:** Ovoz worker Python'da, `asyncio` + `uvloop`.
@@ -141,7 +148,7 @@ constraint DSL zaifroq; async afzalligi bizga kerak emas (ADR yuqorisiga qarang)
 ## Yakuniy arxitektura chizmasi
 
 ```
- Telefon ↔ SIP trunk ↔ Asterisk 22 (ARI + AudioSocket)
+ Telefon ↔ SIP trunk ↔ Asterisk 22 (FastAGI + AudioSocket)
                                ↕ PCM 8 kHz
                      Ovoz bridge (asyncio + soxr) ↔ Gemini Live
                                │                     PCM 16 / 24 kHz

@@ -5,11 +5,11 @@ murojaat qilsa (telefon qiladi va shu payt Telegram'da yozadi), ikki parallel
 tranzaksiya bir xil mijoz uchun ikkita `Customer` yozuvi yaratishga urinadi.
 
 Himoya: `UniqueConstraint(channel, external_id)` va `get_or_create`. Ikkinchi
-tranzaksiya `IntegrityError` oladi va mavjud yozuvni o'qib oladi — natijada
+tranzaksiya mavjud yozuvni o'qib oladi — natijada
 bitta mijoz bitta yozuvga ega bo'ladi.
 """
 
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.actors import Actor
@@ -50,32 +50,30 @@ def resolve_or_create_by_phone(
     if identity is not None:
         return identity.customer, False
 
-    try:
-        customer = Customer.objects.create(full_name=display_name, primary_phone=phone)
-    except IntegrityError:
-        # Parallel tranzaksiya shu raqamli mijozni allaqachon yaratgan.
-        # Bu xatolik emas — kutilgan poyga holati, mavjud yozuvni o'qiymiz.
-        customer = Customer.objects.get(primary_phone=phone)
-        return customer, False
-
-    CustomerIdentity.objects.create(
-        customer=customer,
+    customer, created = Customer.objects.get_or_create(
+        primary_phone=phone, defaults={"full_name": display_name}
+    )
+    identity, linked = CustomerIdentity.objects.get_or_create(
         channel=ChannelKind.VOICE,
         external_id=phone,
-        display_name=display_name,
-        is_verified=True,
-        verified_at=timezone.now(),
-        can_receive_messages=False,  # SMS alohida kanal, bu yerda tasdiqlanmaydi
+        defaults={
+            "customer": customer,
+            "display_name": display_name,
+            "is_verified": True,
+            "verified_at": timezone.now(),
+        },
     )
+    if not linked:
+        return identity.customer, False
 
     audit.record_event(
         actor,
         AuditEventType.IDENTITY_VERIFIED,
-        f"Yangi mijoz yaratildi: {mask_phone(phone)}",
+        f"Telefon identifikatori bog'landi: {mask_phone(phone)}",
         customer_ref=customer.pk,
         payload={"channel": ChannelKind.VOICE, "phone_masked": mask_phone(phone)},
     )
-    return customer, True
+    return customer, created
 
 
 def find_by_channel(channel: str, external_id: str) -> Customer | None:

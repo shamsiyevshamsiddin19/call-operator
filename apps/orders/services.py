@@ -28,6 +28,7 @@ from apps.audit import services as audit
 from apps.audit.models import AuditEventType
 from apps.catalog.models import Product
 from apps.common.exceptions import (
+    ActorNotPermittedError,
     EmptyOrderError,
     InsufficientStockError,
     OrderStateError,
@@ -50,6 +51,9 @@ def create_draft(
     Qoralama hech qanday zaxirani ushlamaydi — mijoz suhbat davomida fikrini
     o'zgartirsa ombor bloklanib qolmaydi.
     """
+    if actor.kind == ActorKind.AI and actor.customer_id != customer.pk:
+        raise ActorNotPermittedError(actor.label, "create_draft")
+
     order = Order.objects.create(
         customer=customer,
         status=OrderStatus.DRAFT,
@@ -91,6 +95,8 @@ def add_line(
         raise ValueError(f"miqdor musbat bo'lishi kerak: {quantity}")
 
     order = Order.objects.select_for_update().get(pk=order_id)
+    if actor.kind == ActorKind.AI and actor.customer_id != order.customer_id:
+        raise ActorNotPermittedError(actor.label, "add_line")
     if order.status != OrderStatus.DRAFT:
         raise OrderStateError(order.pk, order.status, "add_line")
 
