@@ -31,7 +31,7 @@ jobs:
           cache: pip
 
       - name: Bog'liqliklarni o'rnatish
-        run: pip install -q ".[dev]"
+        run: pip install -q ".[dev,voice]"
 
       - name: Ruff — linter
         run: ruff check . --output-format=github
@@ -45,7 +45,7 @@ jobs:
           DJANGO_SECRET_KEY: ci-mypy-uchun-vaqtinchalik-kalit
           DATABASE_URL: postgres://call_operator:parol@localhost:5432/call_operator
           REDIS_URL: redis://localhost:6379/0
-        run: mypy apps config tests conftest.py
+        run: mypy apps config telephony_bridge tests conftest.py
 
       - name: Xavfsizlik tekshiruvi (prod sozlamalari)
         # `--deploy` **faqat prod sozlamalari** bilan ma'noga ega: test muhitida
@@ -115,7 +115,7 @@ jobs:
           cache: pip
 
       - name: Bog'liqliklarni o'rnatish
-        run: pip install -q ".[dev]"
+        run: pip install -q ".[dev,voice]"
 
       - name: Django tizim tekshiruvlari
         # Model va sozlama xatolari (`--deploy` emas — u `lint` ishida,
