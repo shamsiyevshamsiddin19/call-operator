@@ -1,9 +1,8 @@
-# Call Operator — Omnichannel Avtonom AI Sotuv Agenti
+# Call Operator — Avtonom AI Sotuv Agenti
 
 O'zbek tilida gaplashuvchi, internet-magazinni **to'liq avtonom** yurituvchi AI agent:
 telefon qo'ng'irog'ini ko'taradi, mahsulot topadi, zaxirani tranzaksion tekshiradi,
-buyurtma yaratadi; qo'ng'iroq davomida mijozning Telegramiga kartochka yuboradi;
-Instagram marketing postlari ostidagi izohlarni o'qib, DM'da suhbatni davom ettiradi.
+buyurtma yaratadi; qo'ng'iroq davomida mijozning Telegramiga mahsulot kartochkasini yuboradi.
 
 ## Kanallar
 
@@ -11,7 +10,6 @@ Instagram marketing postlari ostidagi izohlarni o'qib, DM'da suhbatni davom etti
 | :--- | :--- | :--- |
 | ☎ Ovoz (SIP / Asterisk) | M2 | Inbound + outbound qo'ng'iroq, o'zbek tili |
 | 💬 Telegram | M3 | Qo'ng'iroq davomida rasm/xulosa/tasdiqlash tugmasi |
-| 📷 Instagram | M4 | Izoh → private reply → DM → outbound qo'ng'iroq |
 
 ## Texnologiya
 
@@ -21,7 +19,7 @@ Instagram marketing postlari ostidagi izohlarni o'qib, DM'da suhbatni davom etti
 - **Biznes yadro:** Django 5.2 LTS + DRF (CQS: `services` / `selectors`)
 - **DB:** PostgreSQL 16 (`CheckConstraint`, PL/pgSQL append-only trigger, `pg_trgm`)
 - **Kesh / navbat:** Redis 7 + Celery 5
-- **Messaging:** aiogram 3 (Telegram), Meta Graph API (Instagram)
+- **Messaging:** aiogram 3 (Telegram)
 
 To'liq asoslar va rad etilgan alternativalar: [docs/01-texnologiya-stack.md](docs/01-texnologiya-stack.md)
 
@@ -45,10 +43,9 @@ Loyiha [Enterprise Software Engineering konstitutsiyasiga](../../MY_SCILL/prompt
 ## Ishlab chiqish bosqichlari
 
 - [x] **M1** — Biznes yadro (`customers`, `catalog`, `inventory`, `orders`, `audit`)
-      · 211 test, qamrov 96%, `ruff` + `mypy --strict` toza
+      · 206 test, qamrov 96%, `ruff` + `mypy --strict` toza
 - [ ] **M2** — Ovoz kanali (Asterisk + Gemini Live)
 - [ ] **M3** — Telegram kanali
-- [ ] **M4** — Instagram kanali
 
 ## Ishga tushirish
 

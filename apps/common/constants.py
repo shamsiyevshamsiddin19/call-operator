@@ -14,5 +14,4 @@ class ChannelKind(models.TextChoices):
 
     VOICE = "VOICE", _("Telefon qo'ng'iroq")
     TELEGRAM = "TELEGRAM", _("Telegram")
-    INSTAGRAM = "INSTAGRAM", _("Instagram")
     SMS = "SMS", _("SMS")

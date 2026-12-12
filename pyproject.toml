@@ -1,7 +1,7 @@
 [project]
 name = "call-operator"
 version = "0.1.0"
-description = "Omnichannel avtonom AI sotuv agenti (ovoz + Telegram + Instagram)"
+description = "Ovoz va Telegram orqali ishlaydigan avtonom AI sotuv agenti"
 requires-python = ">=3.12"
 
 dependencies = [

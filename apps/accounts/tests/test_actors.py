@@ -1,8 +1,7 @@
 """Aktor huquqlari testlari — loyihaning eng muhim xavfsizlik chegarasi.
 
 Bu testlar `Actor` ruxsat matritsasini qoplaydi. Ular buzilsa AI operator
-tijorat sirini oshkor qilishi yoki Instagram akkauntini bloklanishga olib
-keluvchi amal bajarishi mumkin.
+tijorat sirini oshkor qilishi yoki ruxsatsiz amal bajarishi mumkin.
 
 DB kerak emas: `Actor` — o'zgarmas dataclass, `User` esa saqlanmasdan
 yaratiladi (faqat `role` maydoni tekshiriladi).
@@ -42,13 +41,6 @@ class TestAiOperatorRestrictions:
     def test_ai_zaxirani_ozgartirmaydi(self) -> None:
         """AI faqat rezervatsiya qila oladi — u TTL bilan o'z-o'zidan qaytadi."""
         assert AI.can_adjust_stock is False
-
-    def test_ai_instagram_human_agent_tegini_ishlatmaydi(self) -> None:
-        """INV-13: Meta bu tegni faqat haqiqiy odam javobiga ruxsat beradi.
-
-        Bot uchun ishlatish - API'dan mahrum bo'lishning eng tez yo'li.
-        """
-        assert AI.can_use_human_agent_tag is False
 
     def test_ai_yozuvlarni_ochirmaydi(self) -> None:
         assert AI.can_delete_records is False
@@ -101,18 +93,6 @@ class TestStaffRolePermissions:
     def test_zaxirani_ozgartirish_huquqi(self, role: str, expected: bool) -> None:
         assert staff(role).can_adjust_stock is expected
 
-    @pytest.mark.parametrize(
-        ("role", "expected"),
-        [
-            (StaffRole.HUMAN_OPERATOR, True),  # haqiqiy odam javob beradi
-            (StaffRole.ADMIN, True),
-            (StaffRole.SUPERVISOR, False),
-            (StaffRole.WAREHOUSE, False),
-        ],
-    )
-    def test_human_agent_tegi_huquqi(self, role: str, expected: bool) -> None:
-        assert staff(role).can_use_human_agent_tag is expected
-
     def test_faqat_mamur_ochiradi(self) -> None:
         assert staff(StaffRole.ADMIN).can_delete_records is True
         for role in (StaffRole.SUPERVISOR, StaffRole.WAREHOUSE, StaffRole.HUMAN_OPERATOR):
@@ -131,7 +111,6 @@ class TestSystemActor:
         assert SYSTEM.can_view_cost_price is False
         assert SYSTEM.can_grant_discount is False
         assert SYSTEM.can_adjust_stock is False
-        assert SYSTEM.can_use_human_agent_tag is False
         assert SYSTEM.can_delete_records is False
 
 
