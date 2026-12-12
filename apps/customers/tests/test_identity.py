@@ -1,9 +1,4 @@
-"""Identity Resolution testlari — INV-15, STRIDE-S.
-
-Markaziy domen muammosi: bitta odam uch kanalda uch xil identifikatorga ega.
-Agar ular bitta `Customer` ga bog'lanmasa, mijoz Instagram'da so'ragan
-savolni telefonda qaytadan tushuntiradi va buyurtma tarixi bo'linib ketadi.
-"""
+"""Telefon va Telegram identifikatorlarini bog'lash testlari (INV-15, STRIDE-S)."""
 
 import pytest
 from django.db import transaction
@@ -95,14 +90,14 @@ class TestLinkIdentity:
         assert identity.is_verified is True
         assert identity.verified_at is not None
 
-    def test_instagram_identity_tasdiqlanmagan_holatda_boshlanadi(self, customer: Customer) -> None:
-        """STRIDE-S: Instagram akkaunt nomi hech narsani isbotlamaydi."""
+    def test_telegram_identity_tasdiqlanmagan_holatda_boshlanadi(self, customer: Customer) -> None:
+        """STRIDE-S: Telegramdagi ism identifikatorni tasdiqlamaydi."""
         identity = services.link_identity(
             SYSTEM,
             customer=customer,
-            channel=ChannelKind.INSTAGRAM,
-            external_id="17841400000",
-            display_name="@ali_uz",
+            channel=ChannelKind.TELEGRAM,
+            external_id="123456789",
+            display_name="Ali",
         )
 
         assert identity.is_verified is False
@@ -144,10 +139,10 @@ class TestLinkIdentity:
 class TestFindByChannel:
     def test_kanal_identifikatori_boyicha_topiladi(self, customer: Customer) -> None:
         services.link_identity(
-            SYSTEM, customer=customer, channel=ChannelKind.INSTAGRAM, external_id="ig-1"
+            SYSTEM, customer=customer, channel=ChannelKind.TELEGRAM, external_id="321"
         )
 
-        found = services.find_by_channel(ChannelKind.INSTAGRAM, "ig-1")
+        found = services.find_by_channel(ChannelKind.TELEGRAM, "321")
 
         assert found is not None
         assert found.pk == customer.pk
@@ -161,13 +156,13 @@ class TestFindByChannel:
             SYSTEM, customer=customer, channel=ChannelKind.TELEGRAM, external_id="555"
         )
 
-        assert services.find_by_channel(ChannelKind.INSTAGRAM, "555") is None
+        assert services.find_by_channel(ChannelKind.SMS, "555") is None
 
 
 class TestMarkIdentityVerified:
     def test_tasdiqlash_vaqt_tamgasini_qoyadi(self, customer: Customer) -> None:
         identity = services.link_identity(
-            SYSTEM, customer=customer, channel=ChannelKind.INSTAGRAM, external_id="ig-2"
+            SYSTEM, customer=customer, channel=ChannelKind.TELEGRAM, external_id="654"
         )
 
         verified = services.mark_identity_verified(SYSTEM, identity_id=identity.pk)
@@ -221,7 +216,7 @@ class TestCustomerConstraints:
             Customer.objects.create(full_name="Test", is_blacklisted=True, blacklist_reason="")
 
     def test_bosh_raqamlar_unique_cheklovga_tushmaydi(self) -> None:
-        """Instagram lead'ida raqam hali yo'q — ikkita bo'sh raqam mumkin."""
+        """Telefon raqami kiritilmagan mijozlar alohida yozuvlarda saqlanadi."""
         Customer.objects.create(full_name="Lead 1", primary_phone="")
         Customer.objects.create(full_name="Lead 2", primary_phone="")
 

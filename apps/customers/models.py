@@ -1,12 +1,6 @@
 """Mijozlar va kanal identifikatorlari (Identity Resolution).
 
-Markaziy domen muammosi: **bitta jismoniy odam uch kanalda uch xil
-identifikatorga ega.** Telefonda u `+998901234567`, Telegramda `chat_id=123456789`,
-Instagramda `17841400000`. Agar bu uchta narsa bitta `Customer` ga bog'lanmasa:
-
-* mijoz Instagram'da so'ragan savolni telefonda qaytadan tushuntiradi (INV-15 buzilishi);
-* buyurtma tarixi bo'linib ketadi;
-* AI "sizda 3 ta buyurtma bor" deganda yarmini ko'rmaydi.
+Telefon raqami va Telegram chat identifikatori bitta mijozga bog'lanadi.
 """
 
 from django.db import models
@@ -21,9 +15,7 @@ from apps.common.phone import mask_phone
 class Customer(TimestampedModel, SoftDeletableModel):
     """Mijoz. Tizimga kirmaydi — telefonda gaplashadi yoki messenjerda yozadi.
 
-    `primary_phone` bo'sh bo'lishi mumkin: Instagram izohidan kelgan lead'da
-    hali raqam yo'q. Raqam paydo bo'lganda va SMS kodi bilan tasdiqlanganda
-    to'ldiriladi.
+    `primary_phone` telefon raqami aniqlanganda to'ldiriladi.
     """
 
     full_name = models.CharField(_("to'liq ism"), max_length=200, blank=True)
@@ -48,7 +40,7 @@ class Customer(TimestampedModel, SoftDeletableModel):
         verbose_name_plural = _("mijozlar")
         constraints = [
             # Bo'sh bo'lmagan raqam yagona bo'lishi shart. Bo'sh qiymatlar
-            # cheklovga tushmaydi — Instagram lead'larida raqam hali yo'q.
+            # cheklovga tushmaydi.
             models.UniqueConstraint(
                 fields=["primary_phone"],
                 condition=~Q(primary_phone=""),
@@ -74,16 +66,12 @@ class Customer(TimestampedModel, SoftDeletableModel):
 class CustomerIdentity(TimestampedModel):
     """Mijozning muayyan kanaldagi identifikatori.
 
-    **Tasdiqlash (`is_verified`) nima uchun kerak.** Instagram akkaunt nomi
-    hech narsani isbotlamaydi — istalgan odam o'zini boshqa mijoz deb
-    ko'rsatishi mumkin (STRIDE-S, Spoofing). Shuning uchun tasdiqlanmagan
-    identity bo'yicha **shaxsiy ma'lumot berilmaydi**: buyurtma tarixi,
-    manzil, telefon raqami. Faqat umumiy katalog ma'lumoti.
+    Kanal identifikatori mijozga tegishli ekani tasdiqlanmaguncha buyurtma tarixi,
+    manzil va telefon raqami maxfiy qoladi. Umumiy katalog ma'lumoti ochiq.
 
     Tasdiqlash yo'llari:
       * `VOICE`    — caller ID operator tarmog'idan keladi, ishonchli;
       * `TELEGRAM` — `request_contact` tugmasi yoki imzolangan deep-link token (INV-17);
-      * `INSTAGRAM`— mijoz DM'da raqam beradi va SMS kodi tasdiqlanadi.
     """
 
     customer = models.ForeignKey(
@@ -101,13 +89,13 @@ class CustomerIdentity(TimestampedModel):
     external_id = models.CharField(
         _("tashqi identifikator"),
         max_length=128,
-        help_text=_("VOICE: E.164 raqam · TELEGRAM: chat_id · INSTAGRAM: IGSID"),
+        help_text=_("VOICE va SMS: E.164 raqam · TELEGRAM: chat_id"),
     )
     display_name = models.CharField(
         _("ko'rinadigan nom"),
         max_length=200,
         blank=True,
-        help_text=_("Telegram ismi yoki Instagram username — faqat ma'lumot uchun."),
+        help_text=_("Telegramdagi ko'rinadigan ism."),
     )
     is_verified = models.BooleanField(_("tasdiqlangan"), default=False, db_index=True)
     verified_at = models.DateTimeField(_("tasdiqlangan vaqti"), null=True, blank=True)
@@ -117,10 +105,7 @@ class CustomerIdentity(TimestampedModel):
     can_receive_messages = models.BooleanField(
         _("xabar qabul qila oladi"),
         default=False,
-        help_text=_(
-            "Telegram: mijoz botni ishga tushirgan. "
-            "Instagram: javob oynasi ochiq. False bo'lsa xabar yuborilmaydi."
-        ),
+        help_text=_("Telegram: mijoz botni ishga tushirgan."),
     )
 
     class Meta:

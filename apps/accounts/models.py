@@ -1,7 +1,7 @@
 """Xodimlar va rollar.
 
 Muhim domen farqi: **mijoz (`Customer`) foydalanuvchi (`User`) emas.**
-Mijoz tizimga kirmaydi — u telefon orqali gaplashadi yoki Telegram/Instagram'da
+Mijoz tizimga kirmaydi — u telefon orqali gaplashadi yoki Telegramda
 yozadi. `User` faqat xodimlar uchun: operator, nazoratchi, ombor, ma'mur.
 """
 

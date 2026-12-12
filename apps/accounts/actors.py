@@ -129,16 +129,6 @@ class Actor:
         return self._role in _STOCK_ADJUST_ROLES
 
     @property
-    def can_use_human_agent_tag(self) -> bool:
-        """Instagram `human_agent` tegi (7 kunlik oyna) — INV-13.
-
-        Meta bu tegni **faqat haqiqiy odam** javob berganda ruxsat etadi.
-        Bot uchun ishlatish — API'dan mahrum bo'lishning eng tez yo'li.
-        Shu sababli AI aktori uchun qat'iy `False`.
-        """
-        return self._role in {StaffRole.HUMAN_OPERATOR, StaffRole.ADMIN}
-
-    @property
     def can_view_customer_personal_data(self) -> bool:
         """Mijozning manzili, buyurtma tarixi, telefon raqami.
 

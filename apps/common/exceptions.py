@@ -131,7 +131,7 @@ class RateLimitExceededError(BusinessRuleViolation):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Kanal (M3 / M4 bosqichlarida ishlatiladi)
+# Kanal (M3 bosqichlarida ishlatiladi)
 # ─────────────────────────────────────────────────────────────────────────────
 class ChannelNotAvailableError(BusinessRuleViolation):
     """Mijoz bu kanalda mavjud emas yoki opt-in qilmagan (INV-11).
@@ -147,37 +147,3 @@ class ChannelNotAvailableError(BusinessRuleViolation):
         super().__init__(
             f"kanal={channel} mijoz={customer_id}", channel=channel, customer_id=customer_id
         )
-
-
-class MessagingWindowClosedError(BusinessRuleViolation):
-    """Platforma ruxsat bergan javob oynasi tugagan (INV-14).
-
-    Instagram: mijozning oxirgi xabaridan 24 soat o'tgan. Bu oynani
-    `human_agent` tegi bilan uzaytirishga urinish **taqiqlanadi** — Meta bu
-    tegni faqat haqiqiy odam javobiga ruxsat beradi, bot ishlatishi
-    API'dan mahrum bo'lishga olib keladi.
-    """
-
-    code = "messaging_window_closed"
-    user_message = ""  # mijozga xabar yuborilmaydi — oyna yopiq
-
-    def __init__(self, channel: str, conversation_id: int) -> None:
-        super().__init__(
-            f"kanal={channel} suhbat={conversation_id}",
-            channel=channel,
-            conversation_id=conversation_id,
-        )
-
-
-class PrivateReplyAlreadySentError(BusinessRuleViolation):
-    """Bu izohga private reply allaqachon yuborilgan (INV-12).
-
-    Instagram har izoh uchun **faqat bitta** private reply ga ruxsat beradi.
-    Takroriy urinish platforma xatosiga va ishonch reytingi pasayishiga olib keladi.
-    """
-
-    code = "private_reply_already_sent"
-    user_message = ""
-
-    def __init__(self, comment_id: str) -> None:
-        super().__init__(f"comment={comment_id}", comment_id=comment_id)

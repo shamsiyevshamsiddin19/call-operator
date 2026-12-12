@@ -117,9 +117,8 @@ constraint DSL zaifroq; async afzalligi bizga kerak emas (ADR yuqorisiga qarang)
 | Qatlam | Tanlov | Qisqa asos |
 | :--- | :--- | :--- |
 | Kesh / sessiya state / rate-limit | **Redis 7** | Qo'ng'iroq state, `sessionResumption` token, sliding-window limit, Celery broker |
-| Fon vazifalar | **Celery 5 + Beat** | Rezervatsiya TTL (INV-07), SMS, 90 kunlik yozuv tozalash, Instagram navbat |
+| Fon vazifalar | **Celery 5 + Beat** | Rezervatsiya TTL (INV-07), SMS, 90 kunlik yozuv tozalash, Telegram navbati |
 | Telegram | **aiogram 3** | To'liq async, webhook, tugma/rasm/ovozli xabar |
-| Instagram | **Meta Graph API + webhook** | Comment → private reply → DM (cheklovlar: ADR-007) |
 | Audio resampling | **python-soxr** | libsoxr — sifatli 8↔16↔24 kHz |
 | Admin / monitoring UI | **Django + HTMX + Alpine.js + Tailwind** | Jonli qo'ng'iroq paneli SSE orqali; SPA murakkabligi asossiz (KISS) |
 | Observability | **OpenTelemetry + Prometheus + Grafana + Loki** | 8-ustun talabi; `trace_id` audio→AI→DB→TTS zanjirida |
@@ -130,70 +129,27 @@ constraint DSL zaifroq; async afzalligi bizga kerak emas (ADR yuqorisiga qarang)
 
 ---
 
-## ADR-007: Omnichannel platforma cheklovlari (o'zgartirilmaydigan haqiqat)
-
-Bu cheklovlar **bizning tanlovimiz emas** — platforma qoidalari. Arxitektura ularni hisobga olib
-quriladi, aylanib o'tishga urinish **akkaunt bloklanishiga** olib keladi.
-
-### Telegram
+## ADR-007: Telegram xabarlarini yuborish
 - ❌ Bot foydalanuvchiga **birinchi yoza olmaydi** → `403 Forbidden: bot can't initiate conversation`.
 - ✅ Foydalanuvchi `/start` bossa yoki deep-link'ni ochsa — `chat_id` saqlanadi, keyin istalgan paytda yozish mumkin.
 - **Bizning yechim:** qo'ng'iroq davomida AI SMS orqali imzolangan deep-link yuboradi
   (`t.me/<bot>?start=<signed_token>`). Mijoz bossa — `chat_id` ↔ `Customer` bog'lanadi (opt-in).
   Token bir martalik, 15 daqiqa amal qiladi, HMAC bilan imzolangan.
 
-### Instagram
-- ✅ **Private reply:** comment qoldirgan odamga DM yuborish mumkin — **har comment uchun faqat 1 marta**,
-  comment'dan **7 kun** ichida, **750/soat** limit.
-- ⚠️ Keyingi xabar faqat mijoz javob bersa mumkin → **24 soatlik window** ochiladi.
-- 🚫 **`human_agent` tegi (7 kunlik window) — AI hech qachon ishlatmaydi.** Meta bu tegni faqat
-  *haqiqiy odam* javob bergan holatga ruxsat beradi; bot uchun ishlatish —
-  **API'dan mahrum bo'lishning eng tez yo'li**. Teg faqat `HUMAN_OPERATOR` javobida qo'yiladi.
-
-**Oqibat (biznes qoidasi):** private reply — **bitta urinish**. Shuning uchun birinchi DM
-*mukammal* bo'lishi shart: aniq javob + mijozni javob berishga undovchi savol (CTA), aks holda
-24 soatlik window ochilmaydi va lead yo'qoladi.
-
 ---
 
 ## Yakuniy arxitektura chizmasi
 
 ```
-   ☎ Mijoz (telefon)          💬 Telegram            📷 Instagram (comment + DM)
-         │                         │                         │
-   SIP trunk (UZ)             aiogram 3 webhook        Meta Graph webhook
-         │                         │                         │
-   ┌─────▼──────┐                  │                         │
-   │ Asterisk 22│                  │                         │
-   │ ARI + Audio│                  │                         │
-   │   Socket   │                  │                         │
-   └─────┬──────┘                  │                         │
-    20ms │ PCM 8kHz                │                         │
-   ┌─────▼───────────────────────────────────────────────────▼──────┐
-   │        OVOZ / KANAL BRIDGE  (Python asyncio + uvloop)          │
-   │  soxr resampling · GoAway+sessionResumption · barge-in hisobi  │
-   └─────┬──────────────────────────────────────────────────┬───────┘
-         │ PCM 16kHz (audio/pcm;rate=16000)                 │
-   ┌─────▼─────────────────────┐                            │
-   │   Gemini 3.8 Live         │   tool call (NON_BLOCKING) │
-   │   native audio + tools    ├────────────────────────────┤
-   │   99 til · uz · 128k ctx  │                            │
-   └───────────────────────────┘                            │
-                                              ichki HTTP API (mTLS)
-   ┌──────────────────────────────────────────────────────────▼─────┐
-   │              DJANGO 5.2 — BIZNES YADRO (CQS)                   │
-   │   views → services (write, atomic, FOR UPDATE) → selectors     │
-   │   customers · catalog · inventory · orders · audit             │
-   └───────┬──────────────────────────────┬─────────────────────────┘
-           │                              │
-   ┌───────▼────────┐            ┌────────▼────────┐
-   │ PostgreSQL 16  │            │    Redis 7      │
-   │ constraints    │            │ state · limits  │
-   │ PL/pgSQL       │            │ Celery broker   │
-   │ pg_trgm        │            └─────────────────┘
-   └────────────────┘
+ Telefon ↔ SIP trunk ↔ Asterisk 22 (ARI + AudioSocket)
+                               ↕ PCM 8 kHz
+                     Ovoz bridge (asyncio + soxr) ↔ Gemini Live
+                               │                     PCM 16 / 24 kHz
+                               ▼ tool call
+ Telegram ↔ aiogram 3 ↔ Django 5.2 (ichki API)
+                               │
+                 services / selectors / audit
+                      │                  │
+                      ▼                  ▼
+                PostgreSQL 16       Redis 7 + Celery
 ```
-
----
-
-*1-bosqich tayyorlandi: 2026-11-23*

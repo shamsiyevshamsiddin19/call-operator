@@ -108,9 +108,7 @@ def link_identity(
 
     Chaqiriladi:
       * Telegram opt-in: mijoz imzolangan deep-link'ni ochganda
-        (`is_verified=True`, `can_receive_messages=True` — bot endi yoza oladi);
-      * Instagram: mijoz izoh qoldirganda (`is_verified=False` — akkaunt nomi
-        hech narsani isbotlamaydi, shuning uchun shaxsiy ma'lumot berilmaydi).
+        (`is_verified=True`, `can_receive_messages=True` — bot endi yoza oladi).
 
     Agar identity boshqa mijozga bog'langan bo'lsa — mavjud yozuv qaytariladi
     va **ko'chirilmaydi**: bu identity o'g'irlash urinishi bo'lishi mumkin,
